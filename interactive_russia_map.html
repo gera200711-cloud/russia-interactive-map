@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Интерактивная карта России — история, культура и государственность</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#252a32;--muted:#68717d;--paper:#fbfaf7;--line:#e7e2d9;--accent:#8d3942}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 26px 16px;background:#fff;border-bottom:1px solid var(--line)}
+h1{font:700 clamp(22px,3vw,34px)/1.15 Georgia,serif;margin:0 0 8px}header p{margin:0;color:var(--muted);max-width:850px}
+.layout{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 112px)}
+aside{border-right:1px solid var(--line);padding:16px;overflow:auto;max-height:calc(100vh - 112px)}
+#map{height:calc(100vh - 112px);min-height:560px}
+.search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-bottom:12px;background:white}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.filter{border:1px solid var(--line);background:white;border-radius:20px;padding:5px 9px;font-size:12px;cursor:pointer}
+.filter.active{background:#302d31;color:#fff;border-color:#302d31}
+.item{display:flex;gap:11px;padding:12px 9px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:9px}
+.item:hover,.item.selected{background:#f0ece6}
+.emoji{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:#eee8df;font-size:22px;flex:none}
+.item h3{font-size:14px;margin:0 0 2px}.item small{color:var(--muted)}
+.count{font-size:12px;color:var(--muted);margin:0 0 7px}
+footer{padding:12px 18px;color:var(--muted);font-size:12px;background:#fff;border-top:1px solid var(--line)}
+.leaflet-popup-content-wrapper{border-radius:12px}.leaflet-popup-content{margin:14px;max-width:290px}
+.pop h3{margin:0 0 5px;font:700 18px Georgia,serif}.pop .region{font-size:12px;color:#777;margin-bottom:8px}.pop p{margin:7px 0;font-size:13px}.pop .fact{background:#f5f0e8;padding:8px;border-radius:8px}.pop a{color:#8d3942;font-weight:600}
+.marker{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid white;box-shadow:0 2px 8px #0004;color:white;font-size:16px}
+.marker span{transform:rotate(45deg)}
+@media(max-width:800px){.layout{grid-template-columns:1fr}aside{max-height:42vh;border-right:0;border-bottom:1px solid var(--line)}#map{height:58vh;min-height:400px}}
+</style></head>
+<body>
+<header><h1>Россия: история, культура и государственность</h1>
+<p>Интерактивная карта десяти объектов из разных регионов России. Выберите точку на карте или объект в списке, чтобы прочитать описание и исторический факт.</p></header>
+<div class="layout"><aside>
+<input id="search" class="search" placeholder="Найти объект или регион…" aria-label="Поиск">
+<div class="filters" id="filters">
+<button class="filter active" data-cat="Все">Все объекты</button>
+<button class="filter" data-cat="История">История</button>
+<button class="filter" data-cat="Культура">Культура</button>
+<button class="filter" data-cat="Природа">Природа</button>
+</div>
+<p class="count" id="count">10 объектов · 10 географических отметок</p>
+<div id="list"></div>
+</aside><main id="map" aria-label="Карта России"></main></div>
+<footer>Карта использует OpenStreetMap и библиотеку Leaflet. Для отображения карты и подложки требуется подключение к интернету. Информация подготовлена для учебного мини-проекта; перед сдачей проверьте формулировки и ссылки на официальных сайтах.</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const places=[{"id": "kremlin", "name": "Московский Кремль", "region": "Москва", "category": "Государственность и история", "lat": 55.752, "lon": 37.6175, "emoji": "🏛️", "color": "#9b3b42", "desc": "Московский Кремль — один из главных исторических и государственных символов России. На протяжении столетий он служил резиденцией великих князей, царей и российских правителей. На его территории находятся древние соборы, дворцы, музеи и знаменитая Оружейная палата. Сегодня Кремль остаётся важнейшим центром государственной власти.", "fact": "Архитектурный ансамбль Кремля и Красная площадь включены в список Всемирного наследия ЮНЕСКО.", "source": "https://www.kreml.ru/"}, {"id": "golden", "name": "Золотые ворота Владимира", "region": "Владимирская область", "category": "Древнерусская история", "lat": 56.129, "lon": 40.407, "emoji": "🏰", "color": "#b58a3a", "desc": "Золотые ворота — выдающийся памятник архитектуры XII века. Они были построены при князе Андрее Боголюбском и служили главным парадным въездом во Владимир. Сооружение выполняло не только оборонительную, но и представительскую функцию. Оно подчёркивало политическое и культурное значение Владимира как одного из центров Древней Руси.", "fact": "Ворота были завершены в 1164 году; их створки когда-то украшала позолоченная медь.", "source": "https://culture.ru/"}, {"id": "peterhof", "name": "Петергоф", "region": "Санкт-Петербург", "category": "Культурное наследие Российской империи", "lat": 59.8845, "lon": 29.908, "emoji": "⛲", "color": "#b58a3a", "desc": "Петергоф — дворцово-парковый ансамбль, созданный по инициативе Петра I. Его строительство началось в первой четверти XVIII века. Комплекс стал летней резиденцией российских императоров и символом развития России как европейской морской державы. Особую известность Петергоф получил благодаря дворцам, паркам и системе фонтанов.", "fact": "Петергоф создавался в эпоху Петра I и связан с историей выхода России к Балтийскому морю.", "source": "https://peterhofmuseum.ru/"}, {"id": "kizhi", "name": "Остров Кижи", "region": "Республика Карелия", "category": "Народная культура и архитектура", "lat": 62.0675, "lon": 35.224, "emoji": "🪵", "color": "#4f8564", "desc": "Остров Кижи известен уникальным ансамблем деревянного зодчества. Его главным памятником является церковь Преображения Господня, построенная в 1714 году. Архитектурный комплекс отражает мастерство северных русских плотников и особенности традиционного деревянного строительства. Сегодня остров — важный центр сохранения народного наследия.", "fact": "Церковь Преображения Господня имеет 22 главы.", "source": "https://kizhi.karelia.ru/"}, {"id": "kazan", "name": "Казанский Кремль", "region": "Республика Татарстан", "category": "Многонациональная культура и государственность", "lat": 55.7986, "lon": 49.105, "emoji": "🕌", "color": "#4f8564", "desc": "Казанский Кремль — исторический центр Казани, связанный с историей Золотой Орды и Казанского ханства. После присоединения Казани к Русскому государству в 1552 году комплекс стал важным административным и религиозным центром Поволжья. На его территории находятся мечеть Кул-Шариф и Благовещенский собор. Кремль показывает взаимодействие разных культурных и религиозных традиций.", "fact": "Казанский Кремль включён в список Всемирного наследия ЮНЕСКО в 2000 году.", "source": "https://kazan-kremlin.ru/"}, {"id": "mamayev", "name": "Мамаев курган", "region": "Волгоградская область", "category": "Военная история и историческая память", "lat": 48.7423, "lon": 44.5371, "emoji": "🕊️", "color": "#9b3b42", "desc": "Мамаев курган — мемориальный комплекс, посвящённый героям Сталинградской битвы. Во время Великой Отечественной войны эта высота имела стратегическое значение и стала местом ожесточённых боёв. Центральный памятник комплекса — скульптура «Родина-мать зовёт!». Мемориал символизирует мужество и стойкость людей, защищавших страну.", "fact": "Мемориальный комплекс был торжественно открыт 15 октября 1967 года.", "source": "https://stalingrad-battle.ru/"}, {"id": "derbent", "name": "Цитадель Нарын-Кала", "region": "Республика Дагестан", "category": "Древняя история и наследие народов России", "lat": 42.057, "lon": 48.287, "emoji": "🏰", "color": "#b58a3a", "desc": "Нарын-Кала — древняя крепость в Дербенте, расположенная на возвышенности над Каспийским морем. Она была частью оборонительной системы, защищавшей важные торговые пути. Крепость связана с историей Персии, Кавказа и многих народов региона. Сегодня это один из важнейших памятников древней архитектуры России.", "fact": "Исторический комплекс Дербента включён в список Всемирного наследия ЮНЕСКО в 2003 году.", "source": "https://derbentmuseum.ru/"}, {"id": "solovki", "name": "Соловецкий монастырь", "region": "Архангельская область", "category": "Духовная и историческая культура", "lat": 65.0255, "lon": 35.71, "emoji": "⛪", "color": "#9b3b42", "desc": "Соловецкий монастырь — один из крупнейших исторических монастырских комплексов Русского Севера. Он был основан в XV веке и со временем превратился в значительный духовный, хозяйственный и культурный центр. Его крепостные стены и храмы отражают особенности северного зодчества. История Соловков также связана с трагическими страницами XX века.", "fact": "Соловецкий историко-культурный комплекс включён в список Всемирного наследия ЮНЕСКО в 1992 году.", "source": "https://solovki-monastyr.ru/"}, {"id": "baikal", "name": "Озеро Байкал", "region": "Иркутская область и Республика Бурятия", "category": "Природное наследие", "lat": 53.5587, "lon": 108.165, "emoji": "🌊", "color": "#3f7898", "desc": "Байкал — уникальное природное место в Восточной Сибири. Это самое глубокое озеро планеты; в нём сосредоточена значительная часть мировых запасов незамёрзшей поверхностной пресной воды. В озере обитает множество эндемичных видов животных и растений. Байкал имеет огромное экологическое, научное и культурное значение.", "fact": "Байкал был включён в список Всемирного наследия ЮНЕСКО в 1996 году.", "source": "https://whc.unesco.org/en/list/754/"}, {"id": "lena", "name": "Ленские столбы", "region": "Республика Саха (Якутия)", "category": "Природное наследие и география России", "lat": 61.107, "lon": 127.52, "emoji": "⛰️", "color": "#3f7898", "desc": "Ленские столбы — природный парк вдоль реки Лены в Якутии. Он известен необычными скальными образованиями, возвышающимися над берегом реки. Эти формы создавались на протяжении миллионов лет под воздействием геологических процессов и климата. Парк — один из самых узнаваемых природных символов Восточной Сибири.", "fact": "Высота некоторых скальных образований достигает примерно 200 метров; объект включён в список ЮНЕСКО в 2012 году.", "source": "https://whc.unesco.org/en/list/1299/"}];
+const map=L.map('map').setView([60,92],3);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const markers={};
+function category(p){return p.category.toLowerCase().includes('природ')?'Природа':(p.category.toLowerCase().includes('культур')||p.category.toLowerCase().includes('архитектур')||p.category.toLowerCase().includes('народ')||p.category.toLowerCase().includes('духов')?'Культура':'История')}
+function popup(p){return `<div class="pop"><h3>${p.emoji} ${p.name}</h3><div class="region">${p.region} · ${p.category}</div><p>${p.desc}</p><p class="fact"><b>Интересный факт:</b> ${p.fact}</p><a href="${p.source}" target="_blank" rel="noopener">Источник / подробнее ↗</a></div>`}
+places.forEach(p=>{
+ const icon=L.divIcon({className:'',html:`<div class="marker" style="background:${p.color}"><span>${p.emoji}</span></div>`,iconSize:[32,32],iconAnchor:[16,30]});
+ const m=L.marker([p.lat,p.lon],{icon}).addTo(map).bindPopup(popup(p),{maxWidth:320});
+ markers[p.id]=m;
+});
+let active='Все';
+function render(){const q=document.getElementById('search').value.toLowerCase();const shown=places.filter(p=>(active==='Все'||category(p)===active)&&(`${p.name} ${p.region} ${p.category}`).toLowerCase().includes(q));
+ document.getElementById('count').textContent=`Показано объектов: ${shown.length} из 10`;
+ document.getElementById('list').innerHTML=shown.map(p=>`<div class="item" data-id="${p.id}"><div class="emoji">${p.emoji}</div><div><h3>${p.name}</h3><small>${p.region}</small></div></div>`).join('');
+ document.querySelectorAll('.item').forEach(el=>el.addEventListener('click',()=>{const p=places.find(x=>x.id===el.dataset.id);map.flyTo([p.lat,p.lon],Math.max(map.getZoom(),6),{duration:0.7});markers[p.id].openPopup();document.querySelectorAll('.item').forEach(x=>x.classList.remove('selected'));el.classList.add('selected')}));
+ markers&&places.forEach(p=>{if(map.hasLayer(markers[p.id]))map.removeLayer(markers[p.id]);if(shown.includes(p))markers[p.id].addTo(map)});
+}
+document.getElementById('search').addEventListener('input',render);
+document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');active=b.dataset.cat;render()}));
+render();
+</script></body></html>
